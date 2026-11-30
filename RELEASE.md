@@ -6,6 +6,27 @@ with the version bump). It computes the tag, builds the binaries for linux
 publishes the GitHub release with the section of this file that matches the
 version as its notes. Add the section before running it.
 
+## v0.15.1
+
+**Date:** 2026-11-30
+**Previous release:** v0.15.0
+
+Built on go-knx v0.17.0 (was v0.16.0). No command, flag, exit code or JSON field changes.
+
+### Changed
+
+- Built on go-knx v0.17.0 (was v0.16.0) (go-knx RELEASE.md, v0.17.0), the library's release for otfabric/engineering policy 1.7. What reaches the tool:
+  - The telegram subscription of `serve` (the callback that queues the records it prints) runs on a goroutine of its own, which the server's goroutine waits for: a panic in it is logged and the server goes on, instead of ending `serve`'s UDP read loop. The client commands take telegrams from a channel subscription, which is not a callback, and are not affected.
+  - `serve`: a client that connects again from the endpoints of an open connection, which the server answers by replacing it, is now counted as a disconnect and a connect by go-knx's metrics; knxctl does not configure metrics, so its output is unchanged.
+  - The KNX master data pin moves to version 330; no datapoint subtype is added, removed or changed, so `dpt list` and `dpt describe` are unchanged.
+- The server's new connect and telegram authorizers and events (`server.WithConnectAuthorizer`, `server.WithTelegramAuthorizer`, `server.WithEvents`) are not used by `serve`.
+
+### Build
+
+- The release workflow uses `otfabric/.github` go-binary-release.yml v3.9.0 (was v3.8.0), which refuses draft release notes.
+
+---
+
 ## v0.15.0
 
 **Date:** 2026-11-19
