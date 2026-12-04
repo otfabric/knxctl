@@ -15,7 +15,7 @@ Built on go-knx v0.18.0 (was v0.17.0). No command, flag, exit code or JSON field
 
 ### Security
 
-- go-knx v0.18.0 closes the published advisory [GHSA-w843-v5vc-fv3r](https://github.com/otfabric/go-knx/security/advisories/GHSA-w843-v5vc-fv3r) (go-knx: connection and telegram decisions run on the KNXnet/IP server's single UDP read loop). `serve` sets no connect or telegram authorizer, but its telegram subscription and its virtual devices ran there as well: one slow client could hold the others. With v0.18.0 they run on a goroutine per tunnelling connection over UDP.
+- go-knx v0.18.0 closes the published advisory [GHSA-w843-v5vc-fv3r](https://github.com/otfabric/go-knx/security/advisories/GHSA-w843-v5vc-fv3r) (go-knx: connection and telegram decisions run on the KNXnet/IP server's single UDP read loop). `serve` sets no connect or telegram authorizer, but its telegram subscription and its virtual devices ran there as well. With v0.18.0 they run on a goroutine per tunnelling connection over UDP.
 - go-knx v0.17.1: a logger method that panics, or a value whose formatting panics while it is logged, no longer ends the process; the entry is dropped.
 
 ### Changed
