@@ -129,6 +129,11 @@ or value exits 3 before anything is opened.
   tunnelling feature services. Each `L_Data.req` of a client is confirmed
   (`L_Data.con`) and delivered as `L_Data.ind` to the other clients, the
   virtual devices and, with `--routing`, the multicast group.
+  The telegrams of one connection are delivered and printed in their
+  order; those of different connections not necessarily in the order the
+  server received them. Over UDP, a client that sends more than 5
+  telegrams without waiting for their `L_Data.con` may get a negative
+  `L_Data.con` for the telegrams beyond them (go-knx v0.18.0).
 - Busmonitor connections (exclusive, or beside tunnels with
   `--concurrent-busmonitor`).
 - Device management of the server's own device (`--address`): local

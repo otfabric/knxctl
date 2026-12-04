@@ -6,6 +6,32 @@ with the version bump). It computes the tag, builds the binaries for linux
 publishes the GitHub release with the section of this file that matches the
 version as its notes. Add the section before running it.
 
+## v0.15.2
+
+**Date:** 2026-12-04
+**Previous release:** v0.15.1
+
+Built on go-knx v0.18.0 (was v0.17.0). No command, flag, exit code or JSON field changes.
+
+### Security
+
+- go-knx v0.18.0 closes the published advisory [GHSA-w843-v5vc-fv3r](https://github.com/otfabric/go-knx/security/advisories/GHSA-w843-v5vc-fv3r) (go-knx: connection and telegram decisions run on the KNXnet/IP server's single UDP read loop). `serve` sets no connect or telegram authorizer, but its telegram subscription and its virtual devices ran there as well. With v0.18.0 they run on a goroutine per tunnelling connection over UDP.
+- go-knx v0.17.1: a logger method that panics, or a value whose formatting panics while it is logged, no longer ends the process; the entry is dropped.
+
+### Changed
+
+- Built on go-knx v0.18.0 (was v0.17.0) (go-knx RELEASE.md, v0.17.1 and v0.18.0). What reaches the tool, all in `serve` (docs/serve.md):
+  - Its telegram subscription (the callback that hands the records it prints to its writer) and its virtual devices are called from several goroutines at once over UDP, one per tunnelling connection, in that connection's order. The telegrams of different connections are printed, and reach the devices, not necessarily in the order the server received them.
+  - Over UDP, a client that sends more than 5 telegrams without waiting for their `L_Data.con` may get a negative `L_Data.con` for those beyond them. knxctl's own commands wait for each confirmation.
+  - The deadline of a telegram decision (3 s) and the share per source of the connect decisions apply to the authorizers (`server.WithTelegramAuthorizer`, `server.WithConnectAuthorizer`), which `serve` does not set.
+
+### Tests
+
+- `TestServeClientsAtOnce`: four tunnelling clients write to `serve` at once; every write is confirmed, every telegram printed with its connection's source, one client's writes in their order, and the objects hold the last values written.
+- `TestPrinterAddAtOnce`: records added from eight goroutines at once are each written or counted as dropped, each goroutine's in its order.
+
+---
+
 ## v0.15.1
 
 **Date:** 2026-11-30
