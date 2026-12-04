@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/otfabric/knxctl/internal/output"
 )
 
 // stalledStdout takes no output until it is released, as a pager that
@@ -160,5 +162,48 @@ func TestTelegramLineDropped(t *testing.T) {
 	r.Dropped = 0
 	if l := r.line(); strings.Contains(l, "dropped") {
 		t.Fatalf("line %q", l)
+	}
+}
+
+// Several goroutines add records at once, as go-knx v0.18.0 calls serve's
+// subscription from one goroutine per tunnelling connection: every record
+// is written or counted as dropped, and each goroutine's records that are
+// written keep their order.
+func TestPrinterAddAtOnce(t *testing.T) {
+	const adders, records = 8, 200
+	out := &syncBuffer{}
+	p := newPrinter(output.NewStream(out, output.JSON), 16)
+	var wg sync.WaitGroup
+	for a := range adders {
+		wg.Go(func() {
+			for n := range records {
+				p.add(telegramRecord{Source: strconv.Itoa(a), Data: strconv.Itoa(n)})
+			}
+		})
+	}
+	wg.Wait()
+	if n := p.close(10 * time.Second); n != p.dropped.Load() {
+		t.Fatalf("%d not written, %d dropped: records still queued", n, p.dropped.Load())
+	}
+	last := map[string]int{}
+	var dropped int64
+	lines := jsonLines(t, out.String())
+	for _, r := range lines {
+		src, n := r["source"].(string), r["data"].(string)
+		i, _ := strconv.Atoi(n)
+		if prev, ok := last[src]; ok && i <= prev {
+			t.Fatalf("records of %s out of order: %d after %d", src, i, prev)
+		}
+		last[src] = i
+		if d, ok := r["dropped"].(float64); ok {
+			dropped += int64(d)
+		}
+	}
+	if got := int64(len(lines)) + p.dropped.Load(); got != adders*records {
+		t.Fatalf("%d written + %d dropped = %d, want %d", len(lines), p.dropped.Load(), got, adders*records)
+	}
+	// The drops a later record reports are among those counted.
+	if dropped > p.dropped.Load() {
+		t.Fatalf("records report %d dropped, %d counted", dropped, p.dropped.Load())
 	}
 }

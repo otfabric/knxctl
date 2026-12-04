@@ -3,10 +3,13 @@
 package cmd
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/otfabric/knxctl/internal/errs"
@@ -89,6 +92,63 @@ func TestServe(t *testing.T) {
 	}
 	if !sawWrite || !sawDecoded {
 		t.Fatalf("records lack the write or the decoded response:\n%s", r.out)
+	}
+}
+
+// go-knx v0.18.0 calls serve's telegram subscription and its virtual
+// devices from several goroutines at once, one per tunnelling connection
+// over UDP, in each connection's order but not in the order the
+// connections' telegrams arrived. Clients writing at once are all
+// confirmed, every telegram is printed with its connection's source, and
+// the objects take the values written.
+func TestServeClientsAtOnce(t *testing.T) {
+	const clients, writes = 4, 3
+	tunnels := []string{"1.1.40", "1.1.41", "1.1.42", "1.1.43"}
+	args := []string{"--tunnels", strings.Join(tunnels, ","), "--format", "json"}
+	for c := range clients {
+		args = append(args, "--object", fmt.Sprintf("2/1/%d:5.010:CRW", c+1))
+	}
+	b, addr := serve(t, args...)
+	results := make([][]result, clients)
+	var wg sync.WaitGroup
+	for c := range clients {
+		wg.Go(func() {
+			for n := range writes {
+				results[c] = append(results[c], run(t, "group", "write", fmt.Sprintf("2/1/%d", c+1), fmt.Sprint(10*c+n), "--dpt", "5.010", "-g", addr))
+			}
+		})
+	}
+	wg.Wait()
+	for c := range clients {
+		for _, r := range results[c] {
+			want(t, r, 0)
+		}
+		// Each client's last write is the object's value.
+		want(t, run(t, "group", "read", fmt.Sprintf("2/1/%d", c+1), "--dpt", "5.010", "-g", addr), 0, fmt.Sprintf("%02X", 10*c+writes-1))
+	}
+	r := b.stop(t)
+	want(t, r, 0)
+	got := map[string][]string{}
+	for _, rec := range jsonLines(t, r.out) {
+		if rec["service"] != "write" {
+			continue
+		}
+		if !slices.Contains(tunnels, rec["source"].(string)) {
+			t.Errorf("record %v: source not a tunnelling address", rec)
+		}
+		g := rec["group"].(string)
+		got[g] = append(got[g], rec["data"].(string))
+	}
+	for c := range clients {
+		g := fmt.Sprintf("2/1/%d", c+1)
+		var data []string
+		for n := range writes {
+			data = append(data, fmt.Sprintf("%02X", 10*c+n))
+		}
+		// One client's writes, one after another, are printed in their order.
+		if !slices.Equal(got[g], data) {
+			t.Errorf("%s: records %v, want %v\n%s", g, got[g], data, r.out)
+		}
 	}
 }
 
