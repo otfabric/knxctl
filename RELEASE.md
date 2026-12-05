@@ -6,6 +6,29 @@ with the version bump). It computes the tag, builds the binaries for linux
 publishes the GitHub release with the section of this file that matches the
 version as its notes. Add the section before running it.
 
+## v0.15.3
+
+**Date:** 2026-12-05
+**Previous release:** v0.15.2
+
+Built on go-knx v0.20.0 (was v0.18.0). No command, flag, exit code or JSON field changes.
+
+### Security
+
+- go-knx v0.19.0 closes the published advisories [GHSA-f8xx-4jw7-5f3f](https://github.com/otfabric/go-knx/security/advisories/GHSA-f8xx-4jw7-5f3f), [GHSA-52h5-hrrw-p7mq](https://github.com/otfabric/go-knx/security/advisories/GHSA-52h5-hrrw-p7mq), [GHSA-mpr2-jrhx-54wh](https://github.com/otfabric/go-knx/security/advisories/GHSA-mpr2-jrhx-54wh) and [GHSA-jmcp-vqf8-fgwg](https://github.com/otfabric/go-knx/security/advisories/GHSA-jmcp-vqf8-fgwg). What reaches the tool:
+  - [GHSA-f8xx-4jw7-5f3f](https://github.com/otfabric/go-knx/security/advisories/GHSA-f8xx-4jw7-5f3f) (the tunnelling client and the routing connection call Metrics and the Logger for any host's datagrams before checking them): with `-vv` the stderr logger was called at Debug on the reader for a datagram that does not decode, from any host; a stderr that stalls held the reader. With v0.19.0 the logger runs on a goroutine of the connection's own.
+  - [GHSA-52h5-hrrw-p7mq](https://github.com/otfabric/go-knx/security/advisories/GHSA-52h5-hrrw-p7mq) (the server runs `Subscribe` taps and device handlers on goroutines that every connection depends on): `serve`'s telegram subscription and virtual devices were also called from the server's janitor for the repeated answers of its own device. The subscription never blocks; with v0.19.0 the janitor runs neither.
+  - [GHSA-mpr2-jrhx-54wh](https://github.com/otfabric/go-knx/security/advisories/GHSA-mpr2-jrhx-54wh) (the server's security events dropped under a peer's flood) and [GHSA-jmcp-vqf8-fgwg](https://github.com/otfabric/go-knx/security/advisories/GHSA-jmcp-vqf8-fgwg) (`mgmt.Responder` holds its lock across the application's properties) do not reach the tool: `serve` sets no event hook and serves no `mgmt.Responder` of its own.
+
+### Changed
+
+- Built on go-knx v0.20.0 (was v0.18.0) (go-knx RELEASE.md, v0.19.0 and v0.20.0). No goroutine of go-knx runs or waits for the application's code any more, and `Close` waits for it at most one second. What reaches the tool:
+  - The protocol log lines on stderr (warnings; `-v` info, `-vv` debug) are written by a goroutine of each connection's own, in order, behind a queue of 1024 that drops and counts what does not fit; before, by the goroutine that logged. They are still written before `Close` returns.
+  - `serve`: `Close` at the end waits for the telegram subscription at most one second; the subscription only queues the record for the printer and never blocks.
+  - `Close` called from a callback of go-knx returns promptly (v0.20.0); no command calls `Close` from a callback.
+
+---
+
 ## v0.15.2
 
 **Date:** 2026-12-04
