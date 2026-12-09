@@ -6,6 +6,19 @@ with the version bump). It computes the tag, builds the binaries for linux
 publishes the GitHub release with the section of this file that matches the
 version as its notes. Add the section before running it.
 
+## v0.15.4
+
+**Date:** 2026-12-09
+**Previous release:** v0.15.3
+
+Built on go-knx v0.21.0 (was v0.20.0). No command, flag, exit code or JSON field changes.
+
+### Changed
+
+- Built on go-knx v0.21.0 (was v0.20.0) (go-knx RELEASE.md, v0.21.0). go-knx adds `device.Device.Remove`; `serve` builds its devices once from the configuration and does not use it. The KNX master data pin moves to version 334 with no subtype changes, so `dpt list` is unchanged.
+
+---
+
 ## v0.15.3
 
 **Date:** 2026-12-05

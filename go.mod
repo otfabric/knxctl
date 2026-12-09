@@ -3,7 +3,7 @@ module github.com/otfabric/knxctl
 go 1.26
 
 require (
-	github.com/otfabric/go-knx v0.20.0
+	github.com/otfabric/go-knx v0.21.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 )
