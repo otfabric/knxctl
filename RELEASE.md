@@ -6,6 +6,20 @@ with the version bump). It computes the tag, builds the binaries for linux
 publishes the GitHub release with the section of this file that matches the
 version as its notes. Add the section before running it.
 
+## v0.15.5
+
+**Date:** 2026-12-14
+**Previous release:** v0.15.4
+
+Built on go-knx v0.22.0 (was v0.21.0). No command, flag, exit code or JSON field changes.
+
+### Changed
+
+- Built on go-knx v0.22.0 (was v0.21.0) (go-knx RELEASE.md, v0.22.0). go-knx reports the metrics of security-relevant facts on a queue of their own; knxctl sets no metrics, so nothing changes for it: its protocol log lines on stderr go through the same queue as before.
+- Follows otfabric/engineering policy 1.11 (was 1.9).
+
+---
+
 ## v0.15.4
 
 **Date:** 2026-12-09
